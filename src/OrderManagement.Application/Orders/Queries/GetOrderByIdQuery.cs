@@ -1,6 +1,6 @@
 ﻿using MediatR;
 using OrderManagement.Application.Common;
-using OrderManagement.Application.DTOs;
+using OrderManagement.Application.Orders.DTOs;
 
 namespace OrderManagement.Application.Orders.Queries;
-public record GetOrderByIdQuery(Guid Id) : IRequest<Result<OrderResponse>>;
+public record GetOrderByIdQuery(Guid Id) : IRequest<Result<OrderDetailResponse>>;

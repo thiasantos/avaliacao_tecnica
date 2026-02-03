@@ -1,0 +1,36 @@
+<div class="container">
+  <h2>Gestão de Pedidos</h2>
+
+  <div *ngIf="loading">Carregando dados do MongoDB...</div>
+  <div *ngIf="errorMessage" class="error">{{ errorMessage }}</div>
+
+  <table *ngIf="!loading && orders.length > 0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Total</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let order of orders">
+        <td>{{ order.id.substring(0, 8) }}...</td>
+        <td>{{ order.totalAmount | currency:'BRL' }}</td>
+        <td>
+          <span [class]="'badge-' + order.status.toLowerCase()">
+            {{ order.status }}
+          </span>
+        </td>
+        <td>
+          <button [routerLink]="['/orders/detail', order.id]">Detalhar</button>
+          <button (click)="deleteOrder(order.id)" class="btn-danger">Remover</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!loading && orders.length === 0">Nenhum pedido encontrado.</div>
+  
+  <button routerLink="/orders/new" class="btn-primary">Novo Pedido</button>
+</div>

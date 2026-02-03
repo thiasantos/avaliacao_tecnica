@@ -20,10 +20,11 @@ public class GetOrdersQueryHandler : IRequestHandler<GetOrdersQuery, IEnumerable
     public async Task<IEnumerable<OrderResponse>> Handle(GetOrdersQuery request, CancellationToken ct)
     {
         var results = await _collection.Find(_ => true).ToListAsync(ct);
+        if (results.Count > 0) return results;
 
-        if (results.Any()) return results;
+        const string sql = "SELECT Id, TotalAmount, CAST(Status AS NVARCHAR(50)) AS Status FROM Orders";
+        var sqlResults = (await _dbConnection.QueryAsync<OrderResponse>(sql)).ToList();
 
-        const string sql = "SELECT Id, TotalAmount, Status FROM Orders";
-        return await _dbConnection.QueryAsync<OrderResponse>(sql);
+        return sqlResults.Count > 0 ? sqlResults : [];
     }
 }

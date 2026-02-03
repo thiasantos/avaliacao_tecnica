@@ -49,7 +49,7 @@ namespace OrderManagement.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("aa596700-d1a1-4ac3-86b5-2f07a4b355d5"),
+                            Id = new Guid("2527b5cd-afe1-4f21-9895-35b840bf8080"),
                             Email = "cliente@gmail.com",
                             Name = "Cliente Global",
                             Phone = "11999999999"
@@ -67,6 +67,12 @@ namespace OrderManagement.Infrastructure.Migrations
 
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -133,19 +139,19 @@ namespace OrderManagement.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("c43de63a-178b-41b1-9625-839979d6be00"),
+                            Id = new Guid("e6fcfa66-1591-4720-b9a9-0b7935178998"),
                             Name = "Produto Premium",
                             Price = 5300.00m
                         },
                         new
                         {
-                            Id = new Guid("b6c51d41-bfdf-4ecd-8edc-e438f1bb9f2c"),
+                            Id = new Guid("1f6ec529-21d7-4b4a-bc9d-d096a9465a78"),
                             Name = "Produto Standard",
                             Price = 2000.00m
                         },
                         new
                         {
-                            Id = new Guid("8dab0e1b-1129-427a-9d58-9ffccc19a919"),
+                            Id = new Guid("0927ae06-8e2a-4737-8ce4-f5cfd83d4523"),
                             Name = "Produto Econômico",
                             Price = 800.00m
                         });

@@ -22,4 +22,9 @@ public class OrderItem : Entity
         Quantity = quantity;
         UnitPrice = unitPrice;
     }
+
+    public void AddQuantity(int quantity)
+    {
+        Quantity += quantity;
+    }
 }

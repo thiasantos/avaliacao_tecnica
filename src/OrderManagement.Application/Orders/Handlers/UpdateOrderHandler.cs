@@ -1,42 +1,64 @@
 ﻿using MediatR;
 using MongoDB.Driver;
 using OrderManagement.Application.Common;
-using OrderManagement.Application.DTOs;
 using OrderManagement.Application.Orders.Commands;
+using OrderManagement.Application.Orders.DTOs;
+using OrderManagement.Domain.Entities;
 using OrderManagement.Domain.Interfaces.Repositories;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace OrderManagement.Application.Orders.Handlers;
 public class UpdateOrderHandler : IRequestHandler<UpdateOrderCommand, Result<bool>>
 {
-    private readonly IOrderRepository _repository;
-    private readonly IMongoCollection<OrderResponse> _mongoCollection;
+    private readonly IOrderRepository _orderRepository;
+    private readonly ICustomerRepository _customerRepository;
+    private readonly IProductRepository _productRepository;
+    private readonly IMongoCollection<OrderDetailResponse> _mongoCollection;
 
-    public UpdateOrderHandler(IOrderRepository repository, IMongoDatabase mongoDatabase)
+    public UpdateOrderHandler(IOrderRepository orderRepository,
+        ICustomerRepository customerRepository,
+        IProductRepository productRepository,
+        IMongoDatabase mongoDatabase)
     {
-        _repository = repository;
-        _mongoCollection = mongoDatabase.GetCollection<OrderResponse>("Orders");
+        _orderRepository = orderRepository;
+        _customerRepository = customerRepository;
+        _productRepository = productRepository;
+        _mongoCollection = mongoDatabase.GetCollection<OrderDetailResponse>("Orders");
     }
 
     public async Task<Result<bool>> Handle(UpdateOrderCommand request, CancellationToken ct)
     {
-        var order = await _repository.GetByIdAsync(request.Id);
+        var order = await _orderRepository.GetByIdAsync(request.Id);
         if (order == null) return Result<bool>.Failure("Pedido não encontrado.");
 
-        // Regra de Negócio: Por exemplo, atualizar o status
-        // Aqui você poderia implementar métodos no domínio para validar a transição de status
-        //order.UpdateStatus(request.NewStatus);
+        var validatedItems = new List<(Product product, int quantity)>();
+        foreach (var itemReq in request.Items)
+        {
+            var product = await _productRepository.GetByIdAsync(itemReq.ProductId);
+            if (product == null) return Result<bool>.Failure($"Produto {itemReq.ProductId} não existe.");
+            validatedItems.Add((product, itemReq.Quantity));
+        }
 
-        await _repository.UpdateAsync(order);
+        order.UpdateOrderData(request.NewStatus, validatedItems);
+        order.SetRowVersion(Convert.FromBase64String("0x00000000000007D2"));
 
-        var updateDefinition = Builders<OrderResponse>.Update
-            .Set(x => x.Status, request.NewStatus.ToString());
+        await _orderRepository.UpdateAsync(order);
 
-        await _mongoCollection.UpdateOneAsync(x => x.Id == request.Id, updateDefinition, cancellationToken: ct);
+        var customer = await _customerRepository.GetByIdAsync(order.CustomerId);
+
+        var updatedReadModel = new OrderDetailResponse(
+            order.Id,
+            order.OrderDate,
+            order.TotalAmount,
+            order.Status.ToString(),
+            order.Items.Select(i => new OrderItemDto(
+                i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.TotalPrice)).ToList()
+        );
+
+        await _mongoCollection.ReplaceOneAsync(
+            x => x.Id == request.Id,
+            updatedReadModel,
+            new ReplaceOptions { IsUpsert = true },
+            ct);
 
         return Result<bool>.Ok(true);
     }

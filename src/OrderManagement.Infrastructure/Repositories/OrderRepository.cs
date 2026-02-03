@@ -21,7 +21,19 @@ public class OrderRepository : IOrderRepository
 
     public async Task UpdateAsync(Order order)
     {
-        _context.Orders.Update(order);
+        //order. = null; // Prevent updating navigation property
+        var entry = _context.Entry(order);
+        if (entry.State == EntityState.Detached)
+        {
+            _context.Orders.Attach(order);
+            entry = _context.Entry(order);
+
+            
+        }
+
+        entry.Property(o => o.RowVersion).OriginalValue = order.RowVersion;
+        entry.State = EntityState.Modified;
+
         await _context.SaveChangesAsync();
     }
 

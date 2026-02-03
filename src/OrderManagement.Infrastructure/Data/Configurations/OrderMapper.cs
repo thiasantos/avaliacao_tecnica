@@ -24,5 +24,9 @@ public class OrderMapper : IEntityTypeConfiguration<Order>
             .WithOne()
             .HasForeignKey(oi => oi.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder
+            .Property(o => o.RowVersion)
+            .IsRowVersion();
     }
 }
